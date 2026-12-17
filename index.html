@@ -172,6 +172,24 @@
       background: #15692d;
     }
 
+    /* ===== Nút sao chép link cài đặt ===== */
+    .btn-copy-install {
+      display: none;
+      width: 100%;
+      box-sizing: border-box;
+      margin-top: 10px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid #0969da;
+      background: #eff6ff;
+      color: #0969da;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-copy-install.show { display: block; }
+    .btn-copy-install:hover { background: #dbeafe; }
+
     /* ===== Thanh copy ẩn ở đáy: xám trơn, không chữ ===== */
     .copy-bar {
       position: fixed;
@@ -231,6 +249,7 @@
 
     <div class="action-wrap">
       <button class="btn-action" id="btnCreateInstall" type="button">Tạo Liên Kết Cài Đặt</button>
+      <button class="btn-copy-install" id="btnCopyInstall" type="button">Sao chép liên kết cài đặt</button>
     </div>
   </div>
 
@@ -245,6 +264,7 @@
     const WORKER_PLIST = WORKER_BASE;
     const WORKER_PROXY = `${WORKER_BASE}?url=`;
     const DEFAULT_IMAGE_URL = "https://raw.githubusercontent.com/nhut990/files/refs/heads/main/hinh/logo_minhnhut.PNG";
+    const COPY_INSTALL_LABEL = "Sao chép liên kết cài đặt";
 
     let builtInstallUrl = "";
     let builtPlistUrl = "";
@@ -254,6 +274,8 @@
     const minOsGroup = document.getElementById("minOsGroup");
     const minOsInput = document.getElementById("minOs");
     const minOsHint = document.getElementById("minOsHint");
+    const btnCopyInstall = document.getElementById("btnCopyInstall");
+    let copyInstallTimer = null;
 
     const copyBar = document.getElementById("copyBar");
     let copyBarResetTimer = null;
@@ -271,6 +293,12 @@
         clearTimeout(copyBarResetTimer);
         copyBarResetTimer = null;
       }
+    }
+
+    function setCopyInstallVisible(visible) {
+      clearTimeout(copyInstallTimer);
+      btnCopyInstall.textContent = COPY_INSTALL_LABEL;
+      btnCopyInstall.classList.toggle("show", visible);
     }
 
     async function copyToClipboard(text) {
@@ -306,6 +334,20 @@
           copyBar.classList.remove("copied");
         }, 1500);
       }
+    });
+
+    btnCopyInstall.addEventListener("click", async () => {
+      if (!builtInstallUrl) return;
+      const ok = await copyToClipboard(builtInstallUrl);
+      if (!ok) {
+        prompt("Không sao chép tự động được. Hãy sao chép thủ công:", builtInstallUrl);
+        return;
+      }
+      btnCopyInstall.textContent = "✓ Đã sao chép";
+      clearTimeout(copyInstallTimer);
+      copyInstallTimer = setTimeout(() => {
+        btnCopyInstall.textContent = COPY_INSTALL_LABEL;
+      }, 1500);
     });
 
     function updateMinOsHint() {
@@ -351,6 +393,7 @@
       const btn = document.getElementById("btnCreateInstall");
       btn.textContent = "Tạo Liên Kết Cài Đặt";
       btn.classList.remove("ready");
+      setCopyInstallVisible(false);
       hideCopyBar();
     }
 
@@ -694,6 +737,7 @@
       btn.textContent = labelParts.join(" ");
       btn.classList.add("ready");
       setStatus("Đã tạo liên kết cài đặt. Nhấn nút bên dưới để cài đặt.", "ok");
+      setCopyInstallVisible(true);
       showCopyBar();
     });
 
